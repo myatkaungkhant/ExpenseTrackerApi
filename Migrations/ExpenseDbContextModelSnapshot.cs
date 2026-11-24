@@ -42,7 +42,10 @@ namespace ExpenseTrackerApi.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Expenses");
+                    b.ToTable("Expenses", t =>
+                        {
+                            t.HasCheckConstraint("CK_Expenses_Amount_Positive", "\"Amount\" > 0");
+                        });
                 });
 #pragma warning restore 612, 618
         }

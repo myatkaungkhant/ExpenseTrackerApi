@@ -13,22 +13,6 @@ builder.Services.AddDbContext<ExpenseDbContext> (options =>
 
 var app = builder.Build();
 
-var expenses = new List<Expenses>
-{
-    new() {
-            Id = 1,
-            Title = "Lunch",
-            Amount = 850,
-            Category = "Food"
-        },
-    new() {
-            Id = 2,
-            Title = "Train",
-            Amount = 320,
-            Category = "Transport"
-        }
-};
-
 // Get all expenses
 // app.MapGet("api/expenses",() =>
 // {
@@ -50,8 +34,8 @@ app.MapGet("api/expenses/{id}",async(int id,ExpenseDbContext db) =>
 
 // Filter expenses by category
 app.MapGet("api/expenses",
-            (string? category,int page = 1, int pageSize = 10,
-            string? sortBy = "Id",string? sortOrder = "asc") =>
+            async (string? category,int page = 1, int pageSize = 10,
+            string? sortBy = "Id",string? sortOrder = "asc",ExpenseDbContext db = null!) =>
 {
     if (page < 1)
     {
@@ -86,19 +70,15 @@ app.MapGet("api/expenses",
         );
     }
 
-    IEnumerable<Expenses> query = expenses;
+    IQueryable<Expenses> query = db.Expenses.AsNoTracking();
     if (!string.IsNullOrWhiteSpace(category))
     {
         query = query.Where(
-            e => string.Equals(
-                e.Category,
-                category,
-                StringComparison.OrdinalIgnoreCase
-            )
+            e => EF.Functions.ILike(e.Category,category)
         );
     }
 
-    var totalCount = query.Count();
+    var totalCount = await query.CountAsync();
 
     if (sortField == "amount")
     {
@@ -119,10 +99,10 @@ app.MapGet("api/expenses",
         : query.OrderByDescending(e => e.Id);
     }
 
-    var pageExpenses = query
+    var pageExpenses = await query
         .Skip((page - 1) * pageSize)
         .Take(pageSize)
-        .ToList();
+        .ToListAsync();
 
     return Results.Ok(
         new
@@ -185,9 +165,9 @@ app.MapPost("api/expenses", async(Expenses expense,ExpenseDbContext db) =>
 });
 
 // Delete an expense
-app.MapDelete("api/expenses/{id}",(int id) =>
+app.MapDelete("api/expenses/{id}",async (int id,ExpenseDbContext db) =>
 {
-    var expense = expenses.FirstOrDefault(e => e.Id == id);
+    var expense = await db.Expenses.FirstOrDefaultAsync(e => e.Id == id);
 
     if (expense == null)
     {
@@ -196,15 +176,17 @@ app.MapDelete("api/expenses/{id}",(int id) =>
         );
     }
 
-    expenses.Remove(expense);
+    db.Expenses.Remove(expense);
+
+    await db.SaveChangesAsync();
 
     return Results.NoContent();
 });
 
 // Update an expense
-app.MapPut("api/expenses/{id}",(int id, Expenses updatedExpense) =>
+app.MapPut("api/expenses/{id}",async (int id, Expenses updatedExpense,ExpenseDbContext db) =>
 {
-    var existExpense = expenses.FirstOrDefault(e => e.Id == id);
+    var existExpense = await db.Expenses.FirstOrDefaultAsync(e => e.Id == id);
 
     if(existExpense == null)
     {
@@ -249,6 +231,8 @@ app.MapPut("api/expenses/{id}",(int id, Expenses updatedExpense) =>
     existExpense.Title = updatedExpense.Title;
     existExpense.Amount = updatedExpense.Amount;
     existExpense.Category = updatedExpense.Category;
+
+    await db.SaveChangesAsync();
 
     return Results.Ok(existExpense);
 });
