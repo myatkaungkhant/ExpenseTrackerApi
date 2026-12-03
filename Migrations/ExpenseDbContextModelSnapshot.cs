@@ -45,6 +45,10 @@ namespace ExpenseTrackerApi.Migrations
                     b.ToTable("Expenses", t =>
                         {
                             t.HasCheckConstraint("CK_Expenses_Amount_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_Expenses_Category_NotBlank", "length(trim(\"Category\")) > 0");
+
+                            t.HasCheckConstraint("CK_Expenses_Title_NotBlank", "length(trim(\"Title\")) > 0");
                         });
                 });
 #pragma warning restore 612, 618
