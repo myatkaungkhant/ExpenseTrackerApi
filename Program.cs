@@ -92,37 +92,13 @@ app.MapGet("api/expenses",
 // Post a new expense
 app.MapPost("api/expenses", async(Expenses expense,ExpenseService expenseService) =>
 {
-    // Add Rules
-    // Rule 1: Title should not be empty
-    if (string.IsNullOrWhiteSpace(expense.Title))
-    {
-        return Results.BadRequest(
-            new {error = "Title is required"}
-        );
-    }
+    var validationError = ValidateExpense(expense);
 
-    // Rule 2: Amount should not be empty
-    if (expense.Amount == null)
+    if (validationError != null)
     {
         return Results.BadRequest(
-            new {error = "Amount is required"}
+            new {error = validationError}
         );
-    }
-
-    // Rule 3: Amount must be greater than 0
-    if (expense.Amount <= 0)
-    {
-        return Results.BadRequest(
-            new {error = "Amount must be a positive number"}
-        );
-    }
-
-    // Rule 4: Category should not be empty
-    if (string.IsNullOrWhiteSpace(expense.Category))
-    {
-        return Results.BadRequest(
-            new {error = "Category is required"}
-        ); 
     }
 
     var createdExpense = await expenseService.CreateAsync(expense);
@@ -159,37 +135,13 @@ app.MapPut("api/expenses/{id}",async (int id, Expenses updatedExpense,ExpenseSer
         );
     }
 
-    // Add Rules
-    // Rule 1: Title should not be empty
-    if (string.IsNullOrWhiteSpace(updatedExpense.Title))
-    {
-        return Results.BadRequest(
-            new {error = "Title is required"}
-        );
-    }
+    var validationError = ValidateExpense(updatedExpense);
 
-    // Rule 2: Amount should not be empty
-    if (updatedExpense.Amount == null)
+    if (validationError != null)
     {
         return Results.BadRequest(
-            new {error = "Amount is required"}
+            new {error = validationError}
         );
-    }
-
-    // Rule 3: Amount must be greater than 0
-    if (updatedExpense.Amount <= 0)
-    {
-        return Results.BadRequest(
-            new {error = "Amount must be a positive number"}
-        );
-    }
-
-    // Rule 4: Category should not be empty
-    if (string.IsNullOrWhiteSpace(updatedExpense.Category))
-    {
-        return Results.BadRequest(
-            new {error = "Category is required"}
-        ); 
     }
 
     existExpense.Title = updatedExpense.Title;
@@ -205,3 +157,34 @@ app.MapPut("api/expenses/{id}",async (int id, Expenses updatedExpense,ExpenseSer
 });
 
 app.Run();
+
+// Validate expense data
+
+static string? ValidateExpense(Expenses expenses)
+{
+    // Add Rules
+    // Rule 1: Title should not be empty
+    if (string.IsNullOrWhiteSpace(expenses.Title))
+    {
+        return "Title is required";
+    }
+
+    // Rule 2: Amount should not be empty
+    if (expenses.Amount == null)
+    {
+        return "Amount is required";
+    }
+
+    // Rule 3: Amount must be greater than 0
+    if (expenses.Amount <= 0)
+    {
+        return "Amount must be a positive number";
+    }
+
+    // Rule 4: Category should not be empty
+    if (string.IsNullOrWhiteSpace(expenses.Category))
+    {
+        return "Category is required"; 
+    }
+    return null;
+}
